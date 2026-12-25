@@ -38,6 +38,7 @@ const renderer = new THREE.WebGLRenderer({
 renderer.autoClear = true;
 renderer.setClearColor(0x000000, 1);
 renderer.toneMapping = THREE.NoToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.info.autoReset = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -45,6 +46,10 @@ renderer.shadowMap.type = THREE.PCFShadowMap;
 const camera = new THREE.PerspectiveCamera(64, 1, 0.3, 60000);
 const world = new THREE.Scene();
 const pipeline = new Pipeline(renderer);
+if (TOUCH) {
+  pipeline.params.exposure = 1.15;
+  pipeline.params.vignette = 0.20;
+}
 // without a reversed depth buffer (no EXT_clip_control) pull the planes in to keep distant water stable
 if (!pipeline.reversed) { camera.near = 1.2; camera.far = 40000; camera.updateProjectionMatrix(); }
 const game = {
@@ -53,8 +58,8 @@ const game = {
 };
 window.PW = game;
 
-// phones: fewer pixels by default (their screens are dense and their GPUs are not)
-let maxDpr = Number(params.get('dpr')) || (TOUCH ? 1 : 1.5);
+// phones: cap DPR (retina still looks sharp) without jumping straight to full 3x
+let maxDpr = Number(params.get('dpr')) || (TOUCH ? Math.min(window.devicePixelRatio || 1, 1.5) : 1.5);
 function applyFov() {
   // hold the horizontal field of view on very wide screens instead of letting it balloon
   const baseV = game.fov, hLimit = 122;
@@ -223,7 +228,7 @@ function start() {
 let last = 0;
 // Adaptive resolution: if the machine cannot hold the frame rate, render fewer pixels rather than
 // drop frames; climb back when there is headroom. Steps are coarse and rare (each one reallocates).
-const SCALES = [1, 0.85, 0.72, 0.6, 0.5];
+const SCALES = TOUCH ? [1, 0.85, 0.72] : [1, 0.85, 0.72, 0.6, 0.5];
 const auto = { i: 0, acc: 0, n: 0, hold: 3, good: 0, on: !params.has('noscale') && !params.has('debug') };
 function autoScale(rawDt) {
   if (!auto.on || rawDt > 0.25) return;          // ignore hitches (tab switches, loading)
