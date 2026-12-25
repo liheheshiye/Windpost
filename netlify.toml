@@ -1,0 +1,16 @@
+# The game is static: the page loads ES modules straight from src/, so there is nothing to compile.
+# The "build" only gathers what the page loads into dist/, leaving tools/, screenshots/ and the
+# git history out of the published site.
+[build]
+  command = "rm -rf dist && mkdir dist && cp -R index.html src assets vendor dist/"
+  publish = "dist"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

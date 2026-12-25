@@ -13,6 +13,9 @@ import { Landing, LAND } from './landing.js';
 import { Courier } from './courier.js';
 import { Kickflip } from './tricks.js';
 import { Hud } from './hud.js';
+import { WakeLedger } from './wakePoints.js';
+
+export { WAKE } from './wakePoints.js';
 
 /** localStorage, where there is one (private windows and embeds may refuse). */
 class Store {
@@ -33,6 +36,9 @@ export class Gameplay {
     this.debug = this.params.has('debug');
     this.store = new Store();
     this.hud = new Hud();
+    this.wakeOff = this.params.has('nowake');
+    this.wakePoints = this.wakeOff ? null : new WakeLedger(this.store, this.hud);
+    game.wakePoints = this.wakePoints;
     this.fixture = this.params.has('padtest') ? buildPadTest(game.terrain) : null;
     if (this.fixture) game.world.add(this.fixture.group);
     this.town = undefined;        // game.town as last looked at, and how many pads it had
@@ -44,7 +50,7 @@ export class Gameplay {
     this.hush = 0;                // seconds before a pad just left lights up again
     this.playing = false;
     this.intro = -1;
-    this.courier = new Courier(game, this.store, this.hud);
+    this.courier = new Courier(game, this.store, this.hud, this.wakePoints);
     this.trick = new Kickflip(game, this.store, this.hud);
     this.landing = new Landing(game, {
       touch: (pad) => this.courier.arrive(pad),
@@ -123,14 +129,18 @@ export class Gameplay {
   }
 
   _prompt(play) {
-    const L = this.landing;
-    let html = null;
+    const L = this.landing, touch = !!this.game.touch;
+    let html = null, act = null;
     if (play) {
-      if (L.state === 'landed') html = '<kbd>Space</kbd> to take off';
-      else if (L.state === 'approach' || L.state === 'settle') html = `coming in to <em>${esc(L.pad.name)}</em><small><kbd>Shift</kbd> breaks off</small>`;
-      else if (L.state === 'fly' && this.zone) html = `<kbd>Space</kbd><span class="x2">×2</span> to land<em>${esc(this.zone.name)}</em>`;
+      if (L.state === 'landed') { act = 'takeoff'; html = touch ? null : '<kbd>Space</kbd> to take off'; }
+      else if (L.state === 'approach' || L.state === 'settle') html = `coming in to <em>${esc(L.pad.name)}</em><small>${touch ? 'gust' : '<kbd>Shift</kbd>'} breaks off</small>`;
+      else if (L.state === 'fly' && this.zone) {
+        act = 'land';
+        html = touch ? `tap land<em>${esc(this.zone.name)}</em>` : `<kbd>Space</kbd><span class="x2">×2</span> to land<em>${esc(this.zone.name)}</em>`;
+      }
     }
     this.hud.prompt(html);
+    this.game.touch?.setAction(act);
   }
 
   /** Once a step, before the flight model moves. */
@@ -159,13 +169,13 @@ export class Gameplay {
         // the first job is announced once she is under way
         if (!this.playing) { this.playing = true; this.intro = 2.4; }
         if (this.intro > 0 && (this.intro -= dt) <= 0 && this.courier.target && !L.busy) {
-          this.hud.card('a parcel for', this.courier.target.name, 'follow the gold light · Space twice by a pad to land', 5);
+          this.hud.card('a parcel for', this.courier.target.name, `follow the gold light · ${g.touch ? 'tap land' : 'Space twice'} by a pad to land`, 5);
         }
       }
       this.beacons.update(dt, f.pos, this.zone, this.courier.target, L.pad);
       this.courier.update(dt);
       this._prompt(play);
-    } else this.hud.prompt(null);
+    } else { this.hud.prompt(null); g.touch?.setAction(null); }
     this.hud.update(dt);
   }
 

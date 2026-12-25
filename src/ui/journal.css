@@ -1,5 +1,19 @@
 /* The journal: treasure counter, found card, and the page on J. Uses the HUD's own type and inks. */
 
+/* ---------- Wake balance (in .hud-tl, above treasures) ---------- */
+.wake-balance {
+  display: flex; align-items: baseline; gap: 7px; margin-top: 6px;
+  font: 500 12px "Karla", sans-serif; letter-spacing: 0.1em; text-transform: uppercase;
+}
+.wake-mark {
+  width: 14px; height: 6px; border-radius: 99px; margin-right: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 220, 160, 0.25) 20%, rgba(255, 236, 200, 0.95) 50%, rgba(255, 220, 160, 0.2));
+  box-shadow: 0 0 10px rgba(255, 210, 140, 0.65);
+}
+.wake-n { font: italic 400 21px "Fraunces", serif; letter-spacing: 0; text-transform: none; }
+.wake-label { opacity: 0.65; font-size: 11px; }
+.wake-balance.bump .wake-n { animation: treasure-bump 0.9s ease; }
+
 /* ---------- counter (in .hud-tl, under the seeds) ---------- */
 .treasures { display: flex; align-items: center; gap: 8px; margin-top: 4px; font: 500 13px "Karla", sans-serif; letter-spacing: 0.08em; }
 .treasures-gem {

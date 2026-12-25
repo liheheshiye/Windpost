@@ -1,4 +1,5 @@
-// Input: keyboard, pointer-lock mouse (sprung virtual stick) and gamepad, merged into one state.
+// Input: keyboard, pointer-lock mouse (sprung virtual stick), gamepad and touch (player/touch.js),
+// merged into one state.
 // The brake doubles as the landing key: held it is the brake as ever, tapped twice inside
 // DOUBLE_TAP ms it also posts 'Space2' to `pressed` (come in to land; see game/index.js).
 const DOUBLE_TAP = 300;
@@ -21,6 +22,7 @@ export class Input {
     this._tap = -1e9;         // when the brake was last tapped (ms)
     this._padBrake = false;   // gamepad buttons last step, for their edges
     this._padTrick = false;
+    this.touch = { x: 0, y: 0, boost: false, brake: false };   // written by TouchControls (y > 0: climb)
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -32,7 +34,7 @@ export class Input {
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
-    canvas.addEventListener('click', () => { if (this.enabled && !this.locked) canvas.requestPointerLock?.()?.catch?.(() => {}); });
+    canvas.addEventListener('click', (e) => { if (this.enabled && !this.locked && e.pointerType !== 'touch') canvas.requestPointerLock?.()?.catch?.(() => {}); });
     window.addEventListener('mousemove', (e) => {
       if (!this.locked || !this.enabled) return;
       this.stickX = Math.max(-1, Math.min(1, this.stickX + e.movementX * this.sens));
@@ -47,6 +49,8 @@ export class Input {
   _tapBrake(t) {
     if (t - this._tap < DOUBLE_TAP) { this.pressed.add('Space2'); this._tap = -1e9; } else this._tap = t;
   }
+
+  tapBrake(t) { this._tapBrake(t); }
 
   take(code) {
     if (this.pressed.has(code)) { this.pressed.delete(code); return true; }
@@ -65,8 +69,11 @@ export class Input {
     this.stickX *= relax; this.stickY *= relax;
     x += this.stickX * 1.6;
     y += -this.stickY * 1.6;
-    let boost = k.has('ShiftLeft') || k.has('ShiftRight') || !!this.mouseBoost;
-    let brake = k.has('Space') || !!this.mouseBrake;
+    const T = this.touch;
+    x += T.x;
+    y += T.y;
+    let boost = k.has('ShiftLeft') || k.has('ShiftRight') || !!this.mouseBoost || T.boost;
+    let brake = k.has('Space') || !!this.mouseBrake || T.brake;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     for (const p of pads) {
       if (!p || !p.connected) continue;

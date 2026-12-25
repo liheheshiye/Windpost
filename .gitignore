@@ -14,3 +14,7 @@ art/
 .env
 .env.*
 .DS_Store
+
+# Netlify CLI link state and the published folder
+.netlify
+dist/

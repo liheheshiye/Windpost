@@ -593,6 +593,8 @@ export class Places {
       if (g.sound) (g.sound.treasure ? g.sound.treasure(this.count - 1) : g.sound.chime(this.count + 3));
       flight.gust = 1;
     }
+    const tid = t.id || pl.def?.id;
+    g.gameplay?.wakePoints?.rewardTreasure(tid);
     this.journal?.found(pl);
   }
 

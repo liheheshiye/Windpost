@@ -66,7 +66,7 @@ export class Hud {
   /** Add a line to the title screen's list of keys (once per key). */
   hint(key, html) {
     const e = this.el.keys;
-    if (!e || this._hints.has(key)) return;
+    if (!e || this._hints.has(key) || document.body.classList.contains('touch')) return;
     this._hints.add(key);
     const d = document.createElement('div');
     d.innerHTML = html;

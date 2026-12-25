@@ -8,6 +8,7 @@ import { Water } from './world/water.js';
 import { CloudBaker } from './world/clouds.js';
 import { Meadow } from './world/meadow.js';
 import { Input } from './player/input.js';
+import { TouchControls, isTouch } from './player/touch.js';
 import { Flight, SPEEDS } from './player/flight.js';
 import { Rider } from './player/rider.js';
 import { ChaseCamera } from './player/camera.js';
@@ -26,6 +27,8 @@ import { Gameplay } from './game/index.js';
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
 const params = new URLSearchParams(location.search);
+const TOUCH = isTouch(params);
+document.body.classList.toggle('touch', TOUCH);
 
 const renderer = new THREE.WebGLRenderer({
   canvas, antialias: false, alpha: false, depth: false, stencil: false,
@@ -49,7 +52,8 @@ const game = {
 };
 window.PW = game;
 
-let maxDpr = Number(params.get('dpr')) || 1.5;
+// phones: fewer pixels by default (their screens are dense and their GPUs are not)
+let maxDpr = Number(params.get('dpr')) || (TOUCH ? 1 : 1.5);
 function applyFov() {
   // hold the horizontal field of view on very wide screens instead of letting it balloon
   const baseV = game.fov, hLimit = 122;
@@ -103,7 +107,7 @@ async function boot() {
   await tick();
 
   setLoad(0.4, 'sowing the meadows…');
-  const meadow = (game.meadow = new Meadow(terrain, params.get('q') || 'high'));
+  const meadow = (game.meadow = new Meadow(terrain, params.get('q') || (TOUCH ? 'low' : 'high')));
   world.add(meadow.group);
 
   const sky = (game.sky = new Sky());
@@ -158,6 +162,7 @@ async function boot() {
   game.sound = new Sound();
 
   game.input = new Input(canvas);
+  if (TOUCH) game.touch = new TouchControls(game);
   const flight = (game.flight = new Flight(terrain));
   flight.river = river;
   flight.props = props;
@@ -168,6 +173,7 @@ async function boot() {
   game.chase.mode = 2;                       // the title screen watches from further back
   game.chase.dist = 14; game.chase.height = 4.2;
   game.gameplay = new Gameplay(game);        // landing pads, deliveries, the kickflip (asleep until game.town exists)
+  game.gameplay.wakePoints?.bindToast(toast);
 
   resize();
   setLoad(1);
@@ -176,6 +182,9 @@ async function boot() {
   game.ready = true;
   $('title').classList.remove('loading');
   $('start').hidden = false;
+  if (TOUCH) {
+    $('keys').innerHTML = '<div>left thumb: steer · up to climb</div><div>right thumb: look around</div><div><b>gust</b> hold to speed · <b>ease</b> hold to slow</div><div><b>land</b> appears by a lit tower</div>';
+  }
   $('keys').hidden = false;
   $('start').addEventListener('click', start);
   if (params.has('debug')) $('title').classList.add('gone');
@@ -192,6 +201,14 @@ function start() {
   game.sound.start();
   $('title').classList.add('gone');
   $('hud').hidden = false;
+  game.gameplay?.wakePoints?.trySignIn();
+  if (TOUCH) {
+    // full screen and sideways, where the browser allows it (Pi Browser and Chrome do; iOS Safari does not)
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+      ?.then(() => screen.orientation?.lock?.('landscape'))
+      ?.catch?.(() => {});
+    return;
+  }
   // (where the lock is refused - an embedded frame, say - the keyboard still flies the broom)
   canvas.requestPointerLock?.()?.catch?.(() => {});
 }
@@ -321,6 +338,7 @@ function step(dt) {
   game.time += dt;
   U.uTime.value = game.time;
   const { input, chase } = game;
+  game.touch?.update(dt);
   input.update(dt);
   if (game.state === 'play') {
     if (input.take('KeyC')) toast(`camera · ${chase.next()}`);

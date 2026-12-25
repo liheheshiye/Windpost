@@ -13,10 +13,11 @@ export const COURIER = {
 };
 
 export class Courier {
-  constructor(game, store, hud) {
+  constructor(game, store, hud, wakePoints = null) {
     this.game = game;
     this.store = store;
     this.hud = hud;
+    this.wakePoints = wakePoints;
     this.pads = [];
     this.target = null;       // the pad the parcel is for
     this.last = null;         // the pad the last one went to
@@ -82,12 +83,16 @@ export class Courier {
     g.fx.burst(pad.pos.x, pad.pos.y + 1.4, pad.pos.z, 46, 0.86, lit, 4.5);
     g.fx.burst(pad.pos.x, pad.pos.y + 1.4, pad.pos.z, 24, 0.2, lit, 3.5);
     const prev = this.last;
+    const wakeAmt = this.wakePoints?.rewardDelivery(prev, pad) ?? 0;
+    const wakeTxt = this.wakePoints?.deliveryNote(wakeAmt) ?? (wakeAmt ? `+${wakeAmt} Wake` : '');
     this.last = pad;
     this.target = this._pick(pad, pad.pos, prev);
     const t = this.target;
-    this.hud.card('delivered', pad.name, t && t !== pad
+    let sub = t && t !== pad
       ? `parcel no. ${this.count} · the next is for ${t.name}, ${far(Math.hypot(t.pos.x - pad.pos.x, t.pos.z - pad.pos.z))} off`
-      : `parcel no. ${this.count}`, 4.6);
+      : `parcel no. ${this.count}`;
+    if (wakeTxt) sub += ` · ${wakeTxt}`;
+    this.hud.card('delivered', pad.name, sub, 4.6);
     this._show();
     return true;
   }
