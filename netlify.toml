@@ -2,8 +2,12 @@
 # The "build" only gathers what the page loads into dist/, leaving tools/, screenshots/ and the
 # git history out of the published site.
 [build]
-  command = "rm -rf dist && mkdir dist && cp -R index.html src assets vendor validation-key.txt dist/"
+  command = "npm install && rm -rf dist && mkdir dist && cp -R index.html src assets vendor validation-key.txt dist/"
   publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
 
 [[headers]]
   for = "/assets/*"

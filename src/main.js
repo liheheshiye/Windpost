@@ -23,6 +23,7 @@ import { Town } from './world/town.js';
 import { Places } from './world/places.js';
 import { Sound } from './audio/audio.js';
 import { Gameplay } from './game/index.js';
+import { PiSession, piAvailable } from './pi/piSession.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
@@ -172,8 +173,13 @@ async function boot() {
   game.chase = new ChaseCamera(camera, flight);
   game.chase.mode = 2;                       // the title screen watches from further back
   game.chase.dist = 14; game.chase.height = 4.2;
+  game.pi = new PiSession(game, params);
   game.gameplay = new Gameplay(game);        // landing pads, deliveries, the kickflip (asleep until game.town exists)
   game.gameplay.wakePoints?.bindToast(toast);
+  game.gameplay.wakePoints?.bindPi(game.pi);
+  if (piAvailable()) {
+    game.pi.init().then(() => game.pi.restore()).catch(() => {});
+  }
 
   resize();
   setLoad(1);

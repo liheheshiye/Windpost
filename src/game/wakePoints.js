@@ -1,4 +1,4 @@
-// Wake — task rewards (sign-in, deliveries, treasures). Not Pi; ledger stays local until a server exists.
+// Wake — task rewards (sign-in, deliveries, treasures). Local guest ledger; syncs when Pi is signed in.
 import { COURIER } from './courier.js';
 
 export const WAKE = {
@@ -39,6 +39,8 @@ export class WakeLedger {
   constructor(store, hud) {
     this.store = store;
     this.hud = hud;
+    this.pi = null;
+    this._syncT = 0;
     this.balance = Math.max(0, Number(store.get(BALANCE_KEY, 0)) || 0);
     this.state = { ...defaultState(), ...store.get(STATE_KEY, null) };
     this._mount();
@@ -46,12 +48,32 @@ export class WakeLedger {
     this._show();
   }
 
+  bindPi(piSession) {
+    this.pi = piSession;
+  }
+
+  snapshot() {
+    return { balance: this.balance, state: { ...this.state, treasureWake: [...(this.state.treasureWake || [])] } };
+  }
+
+  /** Replace balance/state from the server after Pi sign-in or pull. */
+  applyRemote(wake) {
+    if (!wake) return;
+    this._rollDay();
+    if (typeof wake.balance === 'number') this.balance = Math.max(0, wake.balance);
+    if (wake.state && typeof wake.state === 'object') {
+      this.state = { ...defaultState(), ...wake.state, treasureWake: [...(wake.state.treasureWake || [])] };
+    }
+    this._persistLocal();
+    this._show(true);
+  }
+
   _mount() {
     const tl = document.querySelector('#hud .hud-tl');
     if (!tl) return;
     this.el = document.createElement('div');
     this.el.className = 'wake-balance';
-    this.el.title = 'Wake · task rewards';
+    this.el.title = 'Wake · task rewards (syncs when signed in with Pi)';
     this.el.innerHTML = '<span class="wake-mark"></span><span class="wake-n">0</span><span class="wake-label">Wake</span>';
     const treasures = tl.querySelector('.treasures');
     if (treasures) tl.insertBefore(this.el, treasures);
@@ -59,9 +81,18 @@ export class WakeLedger {
     this.el.hidden = false;
   }
 
-  _persist() {
+  _persistLocal() {
     this.store.set(BALANCE_KEY, this.balance);
     this.store.set(STATE_KEY, this.state);
+  }
+
+  _persist() {
+    this._persistLocal();
+    if (!this.pi?.bound) return;
+    clearTimeout(this._syncT);
+    this._syncT = setTimeout(() => {
+      this.pi.pushWake(this.snapshot()).catch(() => {});
+    }, 2000);
   }
 
   _rollDay() {

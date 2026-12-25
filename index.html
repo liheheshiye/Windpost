@@ -9,6 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Karla:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/ui/style.css">
 <link rel="stylesheet" href="./src/ui/journal.css">
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <script type="importmap">
 { "imports": { "three": "./vendor/three/build/three.module.js", "three/addons/": "./vendor/three/examples/jsm/" } }
 </script>
@@ -45,6 +46,7 @@
     <h1>Petalwake</h1>
     <div class="bar"><div class="bar-fill" id="loadFill"></div></div>
     <p class="status" id="loadStatus">gathering the wind…</p>
+    <div class="pi-auth" id="piAuthSlot" hidden></div>
     <button id="start" hidden>Take off</button>
     <div class="keys" id="keys" hidden>
       <div><kbd>W</kbd><kbd>S</kbd> dive · climb</div>

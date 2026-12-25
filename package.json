@@ -8,6 +8,8 @@
     "start": "python3 tools/serve.py 6280"
   },
   "dependencies": {
+    "@netlify/blobs": "^8.2.0",
+    "@netlify/functions": "^2.8.2",
     "three": "0.187.0"
   }
 }
